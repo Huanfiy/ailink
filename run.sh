@@ -44,6 +44,18 @@ log_success() { echo -e "${G}[SUCCESS]${NC} $1"; }
 log_error() { echo -e "${R}[ERROR]${NC} $1" >&2; }
 die() { log_error "$1"; exit 1; }
 
+# Append interface (+ SWD for J-Link) + target into the named array.
+# J-Link defaults to JTAG; this board's SWD header needs transport select swd.
+# Must sit between interface.cfg and target.cfg.
+append_openocd_probe_args() {
+    local -n _args=$1
+    _args+=(-f "interface/${OPENOCD_INTERFACE}.cfg")
+    if [[ "$OPENOCD_INTERFACE" == "jlink" ]]; then
+        _args+=(-c "transport select swd")
+    fi
+    _args+=(-f "target/${OPENOCD_TARGET}.cfg")
+}
+
 # rtconfig.py owns the full environment contract; this only fails fast with
 # clearer messages before SCons is even invoked.
 check_toolchain() {
@@ -178,11 +190,9 @@ cmd_flash() {
 
     log_info "Flashing $bin_path to $FLASH_ADDR (${OPENOCD_INTERFACE}/${OPENOCD_TARGET})..."
 
-    local openocd_args=(
-        -f "interface/${OPENOCD_INTERFACE}.cfg"
-        -f "target/${OPENOCD_TARGET}.cfg"
-        -c "program $bin_path $FLASH_ADDR verify reset exit"
-    )
+    local openocd_args=()
+    append_openocd_probe_args openocd_args
+    openocd_args+=(-c "program $bin_path $FLASH_ADDR verify reset exit")
 
     openocd "${openocd_args[@]}" || die "Flashing failed (OpenOCD error)."
 
@@ -203,10 +213,10 @@ cmd_flash_boot() {
     command -v openocd > /dev/null || die "openocd not found in PATH."
 
     log_info "Flashing $BOOT_BIN to $BOOT_ADDR (${OPENOCD_INTERFACE}/${OPENOCD_TARGET})..."
-    openocd -f "interface/${OPENOCD_INTERFACE}.cfg" \
-            -f "target/${OPENOCD_TARGET}.cfg" \
-            -c "program $BOOT_BIN $BOOT_ADDR verify reset exit" \
-        || die "Bootloader flashing failed (OpenOCD error)."
+    local openocd_args=()
+    append_openocd_probe_args openocd_args
+    openocd_args+=(-c "program $BOOT_BIN $BOOT_ADDR verify reset exit")
+    openocd "${openocd_args[@]}" || die "Bootloader flashing failed (OpenOCD error)."
 
     log_success "Bootloader flash complete."
 }
@@ -220,11 +230,13 @@ cmd_flash_all() {
     command -v openocd > /dev/null || die "openocd not found in PATH."
 
     log_info "Flashing boot ($BOOT_ADDR) + app ($FLASH_ADDR)..."
-    openocd -f "interface/${OPENOCD_INTERFACE}.cfg" \
-            -f "target/${OPENOCD_TARGET}.cfg" \
-            -c "program $BOOT_BIN $BOOT_ADDR verify" \
-            -c "program $bin_path $FLASH_ADDR verify reset exit" \
-        || die "Flashing failed (OpenOCD error)."
+    local openocd_args=()
+    append_openocd_probe_args openocd_args
+    openocd_args+=(
+        -c "program $BOOT_BIN $BOOT_ADDR verify"
+        -c "program $bin_path $FLASH_ADDR verify reset exit"
+    )
+    openocd "${openocd_args[@]}" || die "Flashing failed (OpenOCD error)."
 
     log_success "Flash complete (boot + app)."
 }
@@ -260,6 +272,7 @@ Examples:
   $0 rebuild -r
   $0 rebuild-flash -r
   OPENOCD_INTERFACE=cmsis-dap $0 flash
+  OPENOCD_INTERFACE=jlink $0 flash
 EOF
 }
 
