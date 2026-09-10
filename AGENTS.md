@@ -11,7 +11,7 @@ ailink 是基于 RT-Thread 的 STM32F446 固件工程。
 | MCU | STM32F446RET6 核心板（LQFP64，Cortex-M4F，硬件 FPU，HSE 16MHz + LSE 32.768kHz；注意实板晶振为 16MHz，与 `docs/refs/sche` 原理图标注的 8MHz 不符，时钟树由 `HSE_VALUE` 推导） |
 | RTOS | RT-Thread v5.2.0（源码在仓库外 `$RTT_ROOT`，默认 `~/SDK/rt-thread`） |
 | 控制台 | UART2，PA2/PA3 115200（RT-Thread 设备名 `uart2`；uart1/uart6 归 USB 桥占用） |
-| 固件架构 | 二级启动：boot（裸机，扇区 0–3）+ app（RT-Thread，0x08010000）；USB 复合设备（双 CDC + CMSIS-DAP + GPIO）+ SPI Flash 文件系统 + ROM DFU 升级，设计见 `docs/design/` |
+| 固件架构 | 二级启动：boot（裸机，扇区 0–3）+ app（RT-Thread，0x08010000）；USB 复合设备（双 CDC + CMSIS-DAP + GPIO/PWM）+ SPI Flash 文件系统 + ROM DFU 升级，设计见 `docs/design/` |
 | 构建系统 | SCons + `run.sh` 封装；bootloader 为独立 Makefile 工程 |
 | 开发环境 | Linux |
 

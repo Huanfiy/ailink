@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1180" viewBox="0 0 1600 1180" role="img" aria-labelledby="title desc">
-  <title id="title">ailink 串口、CMSIS-DAP 与 GPIO 接线说明</title>
-  <desc id="desc">展示 ailink 串口 A、串口 B、CMSIS-DAP SWD 和八路 GPIO 的引脚映射、信号方向及共地要求。</desc>
+  <title id="title">ailink 串口、CMSIS-DAP 与 GPIO/PWM 接线说明</title>
+  <desc id="desc">展示 ailink 串口 A、串口 B、CMSIS-DAP SWD 和八路 GPIO/PWM 的引脚映射、信号方向及共地要求。</desc>
 
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
@@ -50,7 +50,7 @@
   <rect width="1600" height="1180" fill="url(#bg)"/>
 
   <text x="48" y="62" class="title">ailink 接线速查</text>
-  <text x="48" y="96" class="subtitle">双 CDC 串口 · CMSIS-DAP v2（SWD）· 8 路主机控制 GPIO</text>
+  <text x="48" y="96" class="subtitle">双 CDC 串口 · CMSIS-DAP v2（SWD）· 8 路主机控制 GPIO / 硬件 PWM</text>
 
   <g filter="url(#shadow)">
     <rect x="48" y="124" width="1504" height="82" rx="16" fill="#fff7ed" stroke="#fb923c" stroke-width="2"/>
@@ -180,84 +180,82 @@
     <rect x="48" y="690" width="1504" height="424" rx="20" class="card"/>
     <rect x="48" y="690" width="1504" height="82" rx="20" fill="#e0f2fe"/>
     <path d="M48 752 V772 H1552 V752" fill="#e0f2fe"/>
-    <text x="78" y="732" class="card-title">8 路 GPIO</text>
-    <text x="78" y="758" class="card-subtitle">每路均可配置为浮空输入或推挽输出；3.3 V 逻辑；先设置方向，再写输出电平</text>
+    <text x="78" y="732" class="card-title">8 路 GPIO / PWM</text>
+    <text x="78" y="758" class="card-subtitle">每路均可浮空输入、推挽输出或硬件 PWM；3.3 V 逻辑；GPIO 先 dir 再 set，PWM 用 pwm 接管</text>
 
     <g transform="translate(72 802)">
       <rect width="166" height="174" rx="14" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="2"/>
       <text x="83" y="36" text-anchor="middle" font-size="17" font-weight="700" fill="#0369a1">bit 0</text>
       <text x="83" y="78" text-anchor="middle" font-size="26" font-weight="800" class="mono">PB0</text>
       <path d="M28 98 H138" stroke="#bae6fd" stroke-width="2"/>
-      <text x="83" y="126" text-anchor="middle" class="small">浮空输入</text>
-      <text x="83" y="151" text-anchor="middle" class="small">推挽输出</text>
+      <text x="83" y="126" text-anchor="middle" class="small">GPIO 入/出</text>
+      <text x="83" y="151" text-anchor="middle" class="small mono">PWM TIM3_CH3</text>
     </g>
     <g transform="translate(256 802)">
       <rect width="166" height="174" rx="14" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="2"/>
       <text x="83" y="36" text-anchor="middle" font-size="17" font-weight="700" fill="#0369a1">bit 1</text>
       <text x="83" y="78" text-anchor="middle" font-size="26" font-weight="800" class="mono">PB1</text>
       <path d="M28 98 H138" stroke="#bae6fd" stroke-width="2"/>
-      <text x="83" y="126" text-anchor="middle" class="small">浮空输入</text>
-      <text x="83" y="151" text-anchor="middle" class="small">推挽输出</text>
+      <text x="83" y="126" text-anchor="middle" class="small">GPIO 入/出</text>
+      <text x="83" y="151" text-anchor="middle" class="small mono">PWM TIM3_CH4</text>
     </g>
     <g transform="translate(440 802)">
       <rect width="166" height="174" rx="14" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="2"/>
       <text x="83" y="36" text-anchor="middle" font-size="17" font-weight="700" fill="#0369a1">bit 2</text>
       <text x="83" y="78" text-anchor="middle" font-size="26" font-weight="800" class="mono">PB2</text>
       <path d="M28 98 H138" stroke="#bae6fd" stroke-width="2"/>
-      <text x="83" y="126" text-anchor="middle" class="small">浮空输入</text>
-      <text x="83" y="151" text-anchor="middle" class="small">推挽输出</text>
+      <text x="83" y="126" text-anchor="middle" class="small">GPIO 入/出</text>
+      <text x="83" y="151" text-anchor="middle" class="small mono">PWM TIM2_CH4</text>
     </g>
     <g transform="translate(624 802)">
       <rect width="166" height="174" rx="14" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="2"/>
       <text x="83" y="36" text-anchor="middle" font-size="17" font-weight="700" fill="#0369a1">bit 3</text>
       <text x="83" y="78" text-anchor="middle" font-size="26" font-weight="800" class="mono">PB8</text>
       <path d="M28 98 H138" stroke="#bae6fd" stroke-width="2"/>
-      <text x="83" y="126" text-anchor="middle" class="small">浮空输入</text>
-      <text x="83" y="151" text-anchor="middle" class="small">推挽输出</text>
+      <text x="83" y="126" text-anchor="middle" class="small">GPIO 入/出</text>
+      <text x="83" y="151" text-anchor="middle" class="small mono">PWM TIM10_CH1</text>
     </g>
     <g transform="translate(808 802)">
       <rect width="166" height="174" rx="14" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="2"/>
       <text x="83" y="36" text-anchor="middle" font-size="17" font-weight="700" fill="#0369a1">bit 4</text>
       <text x="83" y="78" text-anchor="middle" font-size="26" font-weight="800" class="mono">PB9</text>
       <path d="M28 98 H138" stroke="#bae6fd" stroke-width="2"/>
-      <text x="83" y="126" text-anchor="middle" class="small">浮空输入</text>
-      <text x="83" y="151" text-anchor="middle" class="small">推挽输出</text>
+      <text x="83" y="126" text-anchor="middle" class="small">GPIO 入/出</text>
+      <text x="83" y="151" text-anchor="middle" class="small mono">PWM TIM11_CH1</text>
     </g>
     <g transform="translate(992 802)">
       <rect width="166" height="174" rx="14" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="2"/>
       <text x="83" y="36" text-anchor="middle" font-size="17" font-weight="700" fill="#0369a1">bit 5</text>
       <text x="83" y="78" text-anchor="middle" font-size="26" font-weight="800" class="mono">PB10</text>
       <path d="M28 98 H138" stroke="#bae6fd" stroke-width="2"/>
-      <text x="83" y="126" text-anchor="middle" class="small">浮空输入</text>
-      <text x="83" y="151" text-anchor="middle" class="small">推挽输出</text>
+      <text x="83" y="126" text-anchor="middle" class="small">GPIO 入/出</text>
+      <text x="83" y="151" text-anchor="middle" class="small mono">PWM TIM2_CH3</text>
     </g>
     <g transform="translate(1176 802)">
       <rect width="166" height="174" rx="14" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="2"/>
       <text x="83" y="36" text-anchor="middle" font-size="17" font-weight="700" fill="#0369a1">bit 6</text>
       <text x="83" y="78" text-anchor="middle" font-size="26" font-weight="800" class="mono">PA1</text>
       <path d="M28 98 H138" stroke="#bae6fd" stroke-width="2"/>
-      <text x="83" y="126" text-anchor="middle" class="small">浮空输入</text>
-      <text x="83" y="151" text-anchor="middle" class="small">推挽输出</text>
+      <text x="83" y="126" text-anchor="middle" class="small">GPIO 入/出</text>
+      <text x="83" y="151" text-anchor="middle" class="small mono">PWM TIM5_CH2</text>
     </g>
     <g transform="translate(1360 802)">
       <rect width="166" height="174" rx="14" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="2"/>
       <text x="83" y="36" text-anchor="middle" font-size="17" font-weight="700" fill="#0369a1">bit 7</text>
       <text x="83" y="78" text-anchor="middle" font-size="26" font-weight="800" class="mono">PA8</text>
       <path d="M28 98 H138" stroke="#bae6fd" stroke-width="2"/>
-      <text x="83" y="126" text-anchor="middle" class="small">浮空输入</text>
-      <text x="83" y="151" text-anchor="middle" class="small">推挽输出</text>
+      <text x="83" y="126" text-anchor="middle" class="small">GPIO 入/出</text>
+      <text x="83" y="151" text-anchor="middle" class="small mono">PWM TIM1_CH1</text>
     </g>
 
     <rect x="72" y="1000" width="1454" height="82" rx="12" fill="#0f172a"/>
     <text x="96" y="1032" font-size="16" font-weight="700" fill="#ffffff">主机控制示例</text>
-    <text x="96" y="1061" font-size="15" fill="#cbd5e1" class="mono">ailink-gpio.py dir 0xFF 0xFF</text>
-    <text x="448" y="1061" font-size="15" fill="#94a3b8">全部设为输出</text>
-    <text x="650" y="1061" font-size="15" fill="#cbd5e1" class="mono">set 0x0F 0x05</text>
-    <text x="850" y="1061" font-size="15" fill="#94a3b8">按掩码写电平</text>
-    <text x="1056" y="1061" font-size="15" fill="#cbd5e1" class="mono">get</text>
-    <text x="1118" y="1061" font-size="15" fill="#94a3b8">读取电平/方向</text>
-    <text x="1336" y="1061" font-size="15" fill="#cbd5e1" class="mono">pulse</text>
-    <text x="1410" y="1061" font-size="15" fill="#94a3b8">输出脉冲</text>
+    <text x="96" y="1061" font-size="15" fill="#cbd5e1" class="mono">ailink-gpio.py dir / set / get</text>
+    <text x="448" y="1061" font-size="15" fill="#94a3b8">GPIO 方向与电平</text>
+    <text x="680" y="1061" font-size="15" fill="#cbd5e1" class="mono">pwm PA8 --hz 1000 --duty 25</text>
+    <text x="1088" y="1061" font-size="15" fill="#94a3b8">硬件 PWM</text>
+    <text x="1220" y="1061" font-size="15" fill="#cbd5e1" class="mono">pwm PB0 --off</text>
+    <text x="1410" y="1061" font-size="15" fill="#94a3b8">收回 GPIO</text>
   </g>
 
   <text x="800" y="1153" text-anchor="middle" class="tiny">固件控制台 UART2（PA2 / PA3）独立于上述桥接通道，未画入本图。</text>

@@ -73,11 +73,24 @@ void bridge_pump_dump_ep(void);
 /* GPIO vendor requests (EP0), same code points as ailink-f407 */
 #define USB_BRIDGE_GPIO_REQ_CONFIG 0x60U /* wValue = dir<<8 | mask */
 #define USB_BRIDGE_GPIO_REQ_WRITE  0x61U /* wValue = level<<8 | mask */
-#define USB_BRIDGE_GPIO_REQ_READ   0x62U /* IN 2B: [levels, dir_mask] */
+#define USB_BRIDGE_GPIO_REQ_READ   0x62U /* IN 2B or 3B: [levels, dir_mask, pwm_mask] */
+
+/* PWM vendor requests (EP0), after OTA 0x63/0x64 */
+#define USB_BRIDGE_PWM_REQ_SET 0x65U /* OUT: wValue = enable<<8 | pin, 8B period_ns+pulse_ns */
+#define USB_BRIDGE_PWM_REQ_GET 0x66U /* IN 12B: period_ns, pulse_ns, flags (bit0=enabled) */
 
 /* GPIO bank handler (bridge_gpio.c), runs in USB ISR */
 int bridge_gpio_request_handler(struct usb_setup_packet *setup,
                                 uint8_t **data, uint32_t *len);
+
+/* PWM bank handler (bridge_pwm.c), runs in USB ISR */
+int bridge_pwm_request_handler(struct usb_setup_packet *setup,
+                               uint8_t **data, uint32_t *len);
+
+/* Cross-calls so GPIO CONFIG can reclaim a PWM pin and vice versa */
+uint8_t bridge_pwm_active_mask(void);
+void bridge_pwm_release_mask(uint8_t mask);
+void bridge_gpio_clear_output_mask(uint8_t mask);
 
 /*
  * Generic EP0 vendor extension point: fills the second vendor slot so

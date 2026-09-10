@@ -173,6 +173,7 @@
 #define RT_SFUD_USING_SFDP
 #define RT_SFUD_USING_FLASH_INFO_TABLE
 #define RT_SFUD_SPI_MAX_HZ 50000000
+#define RT_USING_PWM
 #define RT_USING_PIN
 #define RT_USING_CHERRYUSB
 #define RT_CHERRYUSB_DEVICE
@@ -466,6 +467,21 @@
 #define BSP_UART6_TX_USING_DMA
 #define BSP_USING_SPI
 #define BSP_USING_SPI2
+#define BSP_USING_PWM
+#define BSP_USING_PWM1
+#define BSP_USING_PWM1_CH1
+#define BSP_USING_PWM2
+#define BSP_USING_PWM2_CH3
+#define BSP_USING_PWM2_CH4
+#define BSP_USING_PWM3
+#define BSP_USING_PWM3_CH3
+#define BSP_USING_PWM3_CH4
+#define BSP_USING_PWM5
+#define BSP_USING_PWM5_CH2
+#define BSP_USING_PWM10
+#define BSP_USING_PWM10_CH1
+#define BSP_USING_PWM11
+#define BSP_USING_PWM11_CH1
 /* end of On-chip Peripheral Drivers */
 
 /* Board extended module Drivers */

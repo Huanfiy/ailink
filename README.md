@@ -1,6 +1,6 @@
 # ailink
 
-基于 RT-Thread 的 STM32F446 固件工程：板载 USB OTG_FS 枚举为标准复合设备，单根 USB 线同时提供两路免驱 CDC 串口（波特率上限 11.25 M）、8 路 GPIO 与 CMSIS-DAP v2 调试器，并支持免调试器的 DFU 固件升级。
+基于 RT-Thread 的 STM32F446 固件工程：板载 USB OTG_FS 枚举为标准复合设备，单根 USB 线同时提供两路免驱 CDC 串口（波特率上限 11.25 M）、8 路 GPIO（均可硬件 PWM）与 CMSIS-DAP v2 调试器，并支持免调试器的 DFU 固件升级。
 
 | 项 | 内容 |
 | --- | --- |
@@ -16,7 +16,7 @@
 | --- | --- | --- | --- |
 | 串口 A | `/dev/ttyACM*`（by-id `if00`） | USART6，PC6=TX / PC7=RX | 上限 11.25 M；最新吞吐与完整性基线见性能测试报告 |
 | 串口 B | `/dev/ttyACM*`（by-id `if02`） | USART1，PA9=TX / PA10=RX | 同上（两路同为 APB2 90 MHz 时钟域） |
-| GPIO | `ailink-gpio.py` | bit 0–7 = PB0 / PB1 / PB2 / PB8 / PB9 / PB10 / PA1 / PA8 | EP0 vendor request，不占用串口与调试通道 |
+| GPIO / PWM | `ailink-gpio.py` | bit 0–7 = PB0 / PB1 / PB2 / PB8 / PB9 / PB10 / PA1 / PA8 | EP0 vendor request；八路均可切硬件 PWM（见下） |
 | 调试器 | pyOCD / OpenOCD | SWCLK=PA4 / SWDIO=PA5 / nRESET=PA6 | CMSIS-DAP v2；最新 SWD 时钟与内存吞吐基线见性能测试报告 |
 
 - 四路通道可并发使用；固件控制台独立走 UART2（PA2=TX / PA3=RX，115200 8N1），不参与桥接。
@@ -28,12 +28,13 @@
 
 ## 接线说明
 
-![ailink 串口、CMSIS-DAP 与 GPIO 接线说明](docs/images/wiring-guide.svg)
+![ailink 串口、CMSIS-DAP 与 GPIO/PWM 接线说明](docs/images/wiring-guide.svg)
 
 - 串口 A/B 的 TX 与外部设备 RX 交叉连接，RX 与外部设备 TX 交叉连接。
 - ailink 与外部串口设备或目标 MCU 必须共地；所有信号按 3.3 V 逻辑电平使用，目标设备建议独立供电。
 - CMSIS-DAP 仅支持 SWD，接线为 `PA4 → SWCLK`、`PA5 ↔ SWDIO`、`PA6 → nRESET`、`GND ↔ GND`，不支持 JTAG / SWO。
-- GPIO 须先用 `ailink-gpio.py dir` 配置方向，再执行 `set`；`get` 可读取全部引脚电平与方向。
+- GPIO 须先用 `ailink-gpio.py dir` 配置方向，再执行 `set`；`get` 可读取全部引脚电平、方向与 PWM 状态。
+- 八路均可硬件 PWM（`ailink-gpio.py pwm`）：PB0/PB1 共享 TIM3 周期，PB2/PB10 共享 TIM2 周期，PB8=TIM10、PB9=TIM11、PA1=TIM5、PA8=TIM1 各自独立；`dir` 可把 PWM 脚收回 GPIO。
 
 ## 构建与烧录
 
@@ -70,6 +71,8 @@ udev 规则将 `1209:0010` 与 `0483:df11`（ROM DFU）加入 plugdev 组，使 
 ```bash
 tools/host/ailink-gpio.py dir 0xFF 0xFF    # 8 路 GPIO 全部配置为输出
 tools/host/ailink-gpio.py set 0x0F 0x05    # bit0/bit2 置高，bit1/bit3 置低
+tools/host/ailink-gpio.py pwm PA8 --hz 1000 --duty 25   # PA8 硬件 PWM 1 kHz 25%
+tools/host/ailink-gpio.py pwm 3 --period-us 20000 --pulse-us 1500  # PB8 舵机脉宽
 tools/host/bench.py /dev/ttyACM1 4000000   # 回环吞吐测试，需 TX-RX 短接（A 路 PC6-PC7）
 pyocd list                                 # 应识别出 CMSIS-DAP v2 调试器
 tools/host/ailink-ota.py flash build/ailink.bin  # OTA 升级（需 dfu-util >= 0.9）

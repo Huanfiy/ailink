@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 | ---- | ---- |
-| 定位 | OTG_FS 上的标准复合设备：双路 CDC ACM 免驱串口 + EP0 GPIO + CMSIS-DAP v2 调试器的当前设计事实 |
+| 定位 | OTG_FS 上的标准复合设备：双路 CDC ACM 免驱串口 + EP0 GPIO/PWM + CMSIS-DAP v2 调试器的当前设计事实 |
 | 代码 | [applications/usb_bridge/](../../applications/usb_bridge/)、[board/ports/usb_config.h](../../board/ports/usb_config.h)、[board/ports/usbd_fs_port.c](../../board/ports/usbd_fs_port.c)、[board/ports/DAP_config.h](../../board/ports/DAP_config.h) |
 | 主机工具 | [tools/host/](../../tools/host/) |
 | 参考实现 | 架构承接 ailink-f407 的 FT2232H 克隆方案；F446 端点翻倍后改标准 CDC，弃用 FTDI 伪装 |
@@ -24,27 +24,41 @@ F446 OTG_FS 有 EP0 + 5 对端点，全部用满：
 | 0+1 | EP1 bulk 对 + EP4 int IN（notify，闲置） | CDC ACM 通道 A | USART6，PC6/PC7（APB2 90 MHz）+ DMA | 11.25 M |
 | 2+3 | EP2 bulk 对 + EP5 int IN（notify，闲置） | CDC ACM 通道 B | USART1，PA9/PA10（APB2 90 MHz）+ DMA | 11.25 M |
 | 4 | EP3 bulk 对 | CMSIS-DAP v2 | SWCLK=PA4 / SWDIO=PA5 / nRESET=PA6 | 由主机配置 |
-| — | EP0 | CDC 类请求 + GPIO/OTA vendor request | GPIO 引脚表（见下） | — |
+| — | EP0 | CDC 类请求 + GPIO/PWM/OTA vendor request | GPIO/PWM 引脚表（见下） | — |
 
 - 两路桥全用 APB2 串口以对齐 11.25 M 上限（OVER8 时 90 MHz / 8）；控制台为此让位迁至 `uart2`（PA2/PA3，APB1，115200）。
 - 11.25 M 为 UART 线速能力（短突发/固定高波特率场景）；双通道与 DAP 共享 USB FS bulk 带宽，持续吞吐见性能测试报告。
-- GPIO 控制组引脚表（`bridge_gpio.c`，LQFP64 无 PE 口，改散点引脚）：bit 0..7 = PB0、PB1、PB2、PB8、PB9、PB10、PA1、PA8。
+- GPIO 控制组引脚表（`bridge_gpio.c`，LQFP64 无 PE 口，改散点引脚）：bit 0..7 = PB0、PB1、PB2、PB8、PB9、PB10、PA1、PA8。八路均可切到硬件 PWM（`bridge_pwm.c`）：
+
+  | bit | 引脚 | PWM | 周期共享 |
+  | --- | --- | --- | --- |
+  | 0 | PB0 | TIM3_CH3（`pwm3` CH3） | 与 bit 1 同频 |
+  | 1 | PB1 | TIM3_CH4（`pwm3` CH4） | 与 bit 0 同频 |
+  | 2 | PB2 | TIM2_CH4（`pwm2` CH4） | 与 bit 5 同频 |
+  | 3 | PB8 | TIM10_CH1（`pwm10` CH1） | 独立 |
+  | 4 | PB9 | TIM11_CH1（`pwm11` CH1） | 独立 |
+  | 5 | PB10 | TIM2_CH3（`pwm2` CH3） | 与 bit 2 同频 |
+  | 6 | PA1 | TIM5_CH2（`pwm5` CH2） | 独立 |
+  | 7 | PA8 | TIM1_CH1（`pwm1` CH1） | 独立 |
 - DMA 选流：UART1_RX=DMA2_S2/Ch4、UART1_TX=DMA2_S7/Ch4、UART6_RX=DMA2_S1/Ch5、UART6_TX=DMA2_S6/Ch5（`dma_config.h` 链式分配结果）。
 
 ## 协议要点（实现依据）
 
 - 串口控制面为标准 CDC ACM 类请求：`SET/GET_LINE_CODING`（波特率/数据位/校验/停止位）与 `SET_CONTROL_LINE_STATE`（DTR/RTS，仅记录），由 CherryUSB `usbd_cdc_acm.c` 解码后回调 `cdc_proto.c`；回调在 USB 中断上下文，仅记录参数，由泵线程应用（`HAL_UART_Init` 不进 ISR）。
 - 数据面纯透传（CDC 无逐包状态头）；IN 传输落在 64 B 整包边界时补发 ZLP，使按大 URB 读取的主机（Windows usbser）立即完成传输。
-- GPIO 走 EP0 vendor request `0x60`（CONFIG 方向）/ `0x61`（WRITE mask+value）/ `0x62`（READ），协议与 ailink-f407 完全一致，主机工具跨板复用。
-- MS OS 2.0 vendor code 为 `0x20`，与 GPIO/OTA 的 `0x60–0x64` 无冲突；CherryUSB 核心在 vendor 分发链前置处理 MSOSv2 描述符请求。
-- CherryUSB 挂接点：CDC 类请求走 `usbd_cdc_acm_init_intf` 的 class handler；设备级 vendor 请求（GPIO/OTA）挂在接口 0 的 `vendor_handler`（`usbd_core.c` 按接口链式尝试），不改内核代码。
+- GPIO 走 EP0 vendor request `0x60`（CONFIG 方向）/ `0x61`（WRITE mask+value）/ `0x62`（READ），协议与 ailink-f407 完全一致；`0x62` 在 `wLength >= 3` 时多回一字节 `pwm_mask`（旧主机仍只读 2 字节）。
+- PWM 走 `0x65`（SET）/ `0x66`（GET）：`wValue` 低字节为 pin 0–7，高字节 SET 时为 enable；SET 数据阶段 8 字节小端 `{period_ns, pulse_ns}`（enable=0 可无数据，引脚回浮空输入）；GET 回 12 字节 `{period_ns, pulse_ns, flags}`（bit0=enabled）。周期范围 1 µs–1 s。同定时器通道共享 ARR/PSC，后写的周期覆盖同组另一脚，该脚占空比按已存 `pulse_ns` 重算。
+- GPIO 与 PWM 互斥：`0x60` CONFIG 会停 PWM 并收回引脚；`0x61` WRITE 拒绝仍处于 PWM 的位；PWM SET 会清对应 GPIO 输出位。上电默认全部为 GPIO 浮空输入，`HAL_TIM_MspPostInit` 为空，仅在 SET enable 时 `board_pwm_pin_attach()` 切 AF。
+- MS OS 2.0 vendor code 为 `0x20`，与 GPIO/PWM/OTA 的 `0x60–0x66` 无冲突；CherryUSB 核心在 vendor 分发链前置处理 MSOSv2 描述符请求。
+- CherryUSB 挂接点：CDC 类请求走 `usbd_cdc_acm_init_intf` 的 class handler；设备级 vendor 请求（GPIO/PWM/OTA）挂在接口 0 的 `vendor_handler`（`usbd_core.c` 按接口链式尝试），不改内核代码。
 
 ## 固件模块（全静态分配，错误 `rt_err_t` 上抛）
 
 - `bridge_desc.c`：设备/配置/BOS/MSOSv2/字符串描述符，五接口枚举与初始化入口（`INIT_APP_EXPORT`）。
-- `cdc_proto.c`：CDC 线路参数回调（记录 + seq 递增）、EP0 vendor 分发（GPIO 转发 + OTA 扩展槽 `usb_bridge_register_vendor_ext()`）、msh 诊断命令。
+- `cdc_proto.c`：CDC 线路参数回调（记录 + seq 递增）、EP0 vendor 分发（GPIO + PWM + OTA 扩展槽 `usb_bridge_register_vendor_ext()`）、msh 诊断命令。
 - `bridge_pump.c`：每通道 1 线程的双向泵。UART→USB 侧从 serial DMA 环形收（每通道 8 KB），单次最多 512 B `usbd_ep_start_write`；USB→UART 侧 8 槽 64 B 环，OUT 完成 ISR 立即重挂空闲槽，满槽时靠 USB NAK 反压；就绪槽由泵线程合批进 512 B 暂存区后以**单节点**提交 UART TX DMA（serial v1 的 TX data queue 在多节点并发下存在 push 与 DMADONE 竞态，队列深度 >1 时完成事件丢失会永久停摆——实测 2 M+ 触发，单节点化后消除），波特率重配延迟到节点间隙执行。溢出计入 `usbbr_stat`。UART→USB 方向仅在主机端口打开期间转发，未打开时数据丢弃不回放（probe / retract 门控与设计边界见 [cdc-port-gating.md](cdc-port-gating.md)）。
 - `bridge_gpio.c`：8 引脚映射表 `static const`，经 `rt_pin_*` 操作，协议处理在 USB ISR 内（寄存器级操作，微秒量级）。
+- `bridge_pwm.c`：同一 8 引脚的 TIM 通道表，经 RT-Thread `rt_pwm_*` + `board_pwm_pin_attach()`；INIT_COMPONENT 缓存 `pwm*` 设备指针，请求在 USB ISR 内只改寄存器。
 - `bridge_dap.c`：EP3 命令-响应泵线程，调用 CMSIS-DAP 参考实现 `DAP_ExecuteCommand`，并提供 `DAP_Info` 标识串回调。
 - `dap/`：ARM CMSIS-DAP 参考源码（`DAP.c`/`SW_DP.c`/`DAP.h`，Apache-2.0）逐字副本，只读；改动只经 `board/ports/DAP_config.h`（SWD 位操作，`DAP_JTAG=0`、`SWO=0`）。
 - msh 命令：`usbbr_stat`（线路参数/泵计数/ZLP/溢出）、`usbbr_ep`（OTG_FS 端点寄存器）。
@@ -67,7 +81,7 @@ F446 OTG_FS 有 EP0 + 5 对端点，全部用满：
 
 ## 主机侧交付物（tools/host/）
 
-- `ailink-gpio.py`（pyusb）：`dir` / `set`（带 mask）/ `get` / `pulse --ms`；EP0 控制传输无需 claim 接口，与 `cdc_acm` 共存。GPIO 引脚需先 `dir` 配置为输出再 `set`。
+- `ailink-gpio.py`（pyusb）：`dir` / `set`（带 mask）/ `get` / `pulse --ms` / `pwm`（`--hz --duty`、`--period-us --pulse-us` 或 `--off`）；EP0 控制传输无需 claim 接口，与 `cdc_acm` 共存。GPIO 引脚需先 `dir` 配置为输出再 `set`；`pwm` 会接管该脚，`dir` 可收回。
 - `bench.py`（pyserial）：回环吞吐 + 完整性统计，`--window` 限制在飞字节数。
 - `99-ailink.rules`：`1209:0010` 与 `0483:df11` 免 sudo 权限（CDC 接口由 cdc_acm 自行接管，无需解绑规则）。
 - `install.sh`：一键安装上述 udev 规则（`sudo ./install.sh` 执行一次）。

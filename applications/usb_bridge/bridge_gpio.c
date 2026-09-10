@@ -8,6 +8,10 @@
  *
  *   bit 0..7 = PB0, PB1, PB2, PB8, PB9, PB10, PA1, PA8
  *
+ * All eight pins can also be hardware PWM (see bridge_pwm.c). CONFIG
+ * reclaims a pin from PWM; WRITE refuses pins that are still in PWM mode.
+ * READ optionally returns a third byte (pwm_mask) when wLength >= 3.
+ *
  * Runs in USB ISR context: rt_pin_* on STM32 is register-level (microseconds).
  *
  * SPDX-License-Identifier: Apache-2.0
@@ -31,6 +35,11 @@ static const rt_base_t gpio_pin_map[GPIO_PIN_COUNT] = {
 /* bit set = configured as output; inputs come up floating */
 static uint8_t gpio_dir_mask;
 
+void bridge_gpio_clear_output_mask(uint8_t mask)
+{
+    gpio_dir_mask &= (uint8_t)~mask;
+}
+
 int bridge_gpio_request_handler(struct usb_setup_packet *setup,
                                 uint8_t **data, uint32_t *len)
 {
@@ -40,6 +49,7 @@ int bridge_gpio_request_handler(struct usb_setup_packet *setup,
         uint8_t mask = setup->wValue & 0xFF;
         uint8_t dir = (setup->wValue >> 8) & 0xFF;
 
+        bridge_pwm_release_mask(mask);
         for (uint8_t i = 0; i < GPIO_PIN_COUNT; i++) {
             if (!(mask & (1U << i))) {
                 continue;
@@ -60,6 +70,9 @@ int bridge_gpio_request_handler(struct usb_setup_packet *setup,
         uint8_t mask = setup->wValue & 0xFF;
         uint8_t value = (setup->wValue >> 8) & 0xFF;
 
+        if (mask & bridge_pwm_active_mask()) {
+            return -1; /* refuse writing pins currently in PWM mode */
+        }
         if (mask & (uint8_t)~gpio_dir_mask) {
             return -1; /* refuse writing pins not configured as output */
         }
@@ -73,6 +86,7 @@ int bridge_gpio_request_handler(struct usb_setup_packet *setup,
 
     case USB_BRIDGE_GPIO_REQ_READ: {
         uint8_t levels = 0;
+        uint8_t reply_len;
 
         for (uint8_t i = 0; i < GPIO_PIN_COUNT; i++) {
             if (rt_pin_read(gpio_pin_map[i]) == PIN_HIGH) {
@@ -81,7 +95,12 @@ int bridge_gpio_request_handler(struct usb_setup_packet *setup,
         }
         (*data)[0] = levels;
         (*data)[1] = gpio_dir_mask;
-        *len = (setup->wLength < 2) ? setup->wLength : 2;
+        reply_len = 2;
+        if (setup->wLength >= 3) {
+            (*data)[2] = bridge_pwm_active_mask();
+            reply_len = 3;
+        }
+        *len = (setup->wLength < reply_len) ? setup->wLength : reply_len;
         return 0;
     }
 

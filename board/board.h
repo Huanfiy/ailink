@@ -12,6 +12,7 @@
 #ifndef __BOARD_H__
 #define __BOARD_H__
 
+#include <stdint.h>
 #include <stm32f4xx.h>
 
 #define STM32_FLASH_START_ADRESS     ((uint32_t)0x08000000)
@@ -35,6 +36,16 @@ extern int __bss_end;
 #define HEAP_END        STM32_SRAM_END
 
 void SystemClock_Config(void);
+
+#ifdef BSP_USING_PWM
+/*
+ * Mux one USB GPIO-bank pin onto its TIM alternate function. bit is the
+ * logical bank index 0..7 (PB0, PB1, PB2, PB8, PB9, PB10, PA1, PA8).
+ * Called on PWM start so boot-time HAL_TIM_MspPostInit can stay a no-op
+ * and leave the pins as GPIO until the host asks for PWM.
+ */
+int board_pwm_pin_attach(uint8_t bank_bit);
+#endif
 
 #endif
 

@@ -142,6 +142,72 @@ menu "On-chip Peripheral Drivers"
                 default n
         endif
 
+    menuconfig BSP_USING_PWM
+        bool "Enable PWM (USB GPIO-bank hardware PWM)"
+        default y
+        select RT_USING_PWM
+        if BSP_USING_PWM
+            menuconfig BSP_USING_PWM1
+                bool "Enable timer1 output PWM (PA8 TIM1_CH1)"
+                default y
+                if BSP_USING_PWM1
+                    config BSP_USING_PWM1_CH1
+                        bool
+                        default y
+                endif
+
+            menuconfig BSP_USING_PWM2
+                bool "Enable timer2 output PWM (PB10 TIM2_CH3, PB2 TIM2_CH4)"
+                default y
+                if BSP_USING_PWM2
+                    config BSP_USING_PWM2_CH3
+                        bool
+                        default y
+                    config BSP_USING_PWM2_CH4
+                        bool
+                        default y
+                endif
+
+            menuconfig BSP_USING_PWM3
+                bool "Enable timer3 output PWM (PB0 TIM3_CH3, PB1 TIM3_CH4)"
+                default y
+                if BSP_USING_PWM3
+                    config BSP_USING_PWM3_CH3
+                        bool
+                        default y
+                    config BSP_USING_PWM3_CH4
+                        bool
+                        default y
+                endif
+
+            menuconfig BSP_USING_PWM5
+                bool "Enable timer5 output PWM (PA1 TIM5_CH2)"
+                default y
+                if BSP_USING_PWM5
+                    config BSP_USING_PWM5_CH2
+                        bool
+                        default y
+                endif
+
+            menuconfig BSP_USING_PWM10
+                bool "Enable timer10 output PWM (PB8 TIM10_CH1)"
+                default y
+                if BSP_USING_PWM10
+                    config BSP_USING_PWM10_CH1
+                        bool
+                        default y
+                endif
+
+            menuconfig BSP_USING_PWM11
+                bool "Enable timer11 output PWM (PB9 TIM11_CH1)"
+                default y
+                if BSP_USING_PWM11
+                    config BSP_USING_PWM11_CH1
+                        bool
+                        default y
+                endif
+        endif
+
     source "$(BSP_DIR)/libraries/HAL_Drivers/drivers/Kconfig"
 
 endmenu

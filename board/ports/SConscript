@@ -10,6 +10,9 @@ if GetDepend(['BSP_USING_SPI_FLASH']):
 if GetDepend(['BSP_USING_USBD_FS']):
     src += ['usbd_fs_port.c']
 
+if GetDepend(['BSP_USING_PWM']):
+    src += ['pwm_pin.c']
+
 group = DefineGroup('Drivers', src, depend = [''], CPPPATH = CPPPATH)
 
 Return('group')

@@ -65,7 +65,7 @@ static const uint8_t config_descriptor[] = {
  * property. CDC functions are excluded on purpose: usbser must keep them.
  */
 
-#define USBD_WINUSB_VENDOR_CODE 0x20 /* outside 0x60-0x64 vendor commands */
+#define USBD_WINUSB_VENDOR_CODE 0x20 /* outside 0x60-0x66 vendor commands */
 
 #define WINUSB_SET_HEADER_SIZE        10
 #define WINUSB_SUBSET_CONFIG_SIZE     8
@@ -208,7 +208,7 @@ static const struct usb_descriptor bridge_descriptor = {
 };
 
 /* CDC comm interfaces get the class handler from usbd_cdc_acm_init_intf;
- * the vendor dispatcher (GPIO + OTA extension) rides on intf0's vendor slot
+ * the vendor dispatcher (GPIO + PWM + OTA extension) rides on intf0's vendor slot
  * since usbd_core tries every interface handler until one accepts. */
 static struct usbd_interface intf_cdc0_comm;
 static struct usbd_interface intf_cdc0_data;
@@ -257,7 +257,8 @@ static int usb_bridge_init(void)
                        usbd_cdc_acm_init_intf(USB_BRIDGE_BUSID, &intf_cdc1_data));
     usbd_add_interface(USB_BRIDGE_BUSID, &intf_dap);
 
-    /* EP0 vendor requests (GPIO 0x60-0x62, OTA 0x63/0x64) are device-scoped;
+    /* EP0 vendor requests (GPIO 0x60-0x62, OTA 0x63/0x64, PWM 0x65/0x66)
+     * are device-scoped;
      * hook the dispatcher after init_intf cleared the slot */
     intf_cdc0_comm.vendor_handler = bridge_vendor_request_handler;
 

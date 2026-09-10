@@ -6,8 +6,9 @@
  * context): they only record state, the data pumps apply the UART
  * reconfiguration from thread context (HAL_UART_Init is not ISR-safe).
  *
- * Device-scoped EP0 vendor requests keep the ailink-f407 code points:
- * GPIO bank 0x60-0x62 (bridge_gpio.c) and the extension slot (OTA 0x63/0x64).
+ * Device-scoped EP0 vendor requests keep the ailink-f407 GPIO code points
+ * 0x60-0x62 (bridge_gpio.c), add PWM 0x65/0x66 (bridge_pwm.c), and leave
+ * the extension slot for OTA 0x63/0x64.
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -107,6 +108,11 @@ int bridge_vendor_request_handler(uint8_t busid, struct usb_setup_packet *setup,
     if (setup->bRequest >= USB_BRIDGE_GPIO_REQ_CONFIG &&
         setup->bRequest <= USB_BRIDGE_GPIO_REQ_READ) {
         return bridge_gpio_request_handler(setup, data, len);
+    }
+
+    if (setup->bRequest >= USB_BRIDGE_PWM_REQ_SET &&
+        setup->bRequest <= USB_BRIDGE_PWM_REQ_GET) {
+        return bridge_pwm_request_handler(setup, data, len);
     }
 
     if (vendor_ext_handler != RT_NULL) {
