@@ -5,6 +5,7 @@
 | 定位 | OTG_FS 上的标准复合设备：双路 CDC ACM 免驱串口 + EP0 GPIO + CMSIS-DAP v2 调试器的当前设计事实 |
 | 代码 | [applications/usb_bridge/](../../applications/usb_bridge/)、[board/ports/usb_config.h](../../board/ports/usb_config.h)、[board/ports/usbd_fs_port.c](../../board/ports/usbd_fs_port.c)、[board/ports/DAP_config.h](../../board/ports/DAP_config.h) |
 | 主机工具 | [tools/host/](../../tools/host/) |
+| 下一版改板 | [OTG_HS、SPI3 与 ULPI 引脚分配](usb-hs-pinout.md)（已选定，非本文所述 v0.4 接线） |
 | 参考实现 | 架构承接 ailink-f407 的 FT2232H 克隆方案；F446 端点翻倍后改标准 CDC，弃用 FTDI 伪装 |
 | 不覆盖 | 构建与烧录（见 [AGENTS.md](../../AGENTS.md)）；性能基线（见 [performance-report.md](../../performance-report.md)）；实现过程与验证记录（见 git log） |
 

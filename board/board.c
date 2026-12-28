@@ -47,7 +47,12 @@ void SystemClock_Config(void)
   /**Initializes the CPU, AHB and APB busses clocks
   */
   RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSE;
+#ifdef AILINK_HSE_BYPASS_24M
+  _Static_assert(HSE_VALUE == 24000000U, "Shared oscillator requires 24 MHz HSE");
+  RCC_OscInitStruct.HSEState = RCC_HSE_BYPASS;
+#else
   RCC_OscInitStruct.HSEState = RCC_HSE_ON;
+#endif
   RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
   RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSE;
   RCC_OscInitStruct.PLL.PLLM = PLL_M_FOR_2MHZ_PFD;

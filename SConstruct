@@ -21,6 +21,13 @@ env = Environment(tools=['gcc', 'g++', 'gnulink', 'ar', 'gas'],
                   CXX  = rtconfig.CXX,  CXXFLAGS  = rtconfig.CXXFLAGS,
                   AR   = rtconfig.AR,   ARFLAGS   = '-rc',
                   LINK = rtconfig.LINK, LINKFLAGS = rtconfig.LFLAGS)
+# Opt-in clock bring-up only, not a flashable pinout/USB port for the new board.
+# Set HSE_VALUE globally: the CMSIS clock calculator is a separate translation unit.
+clock_profile = ARGUMENTS.get('clock_profile', 'xtal16')
+if clock_profile == 'xo24':
+    env.Append(CPPDEFINES=[('HSE_VALUE', '24000000U'), 'AILINK_HSE_BYPASS_24M'])
+elif clock_profile != 'xtal16':
+    rtconfig.fail(f'unknown clock_profile: {clock_profile}', 'use xtal16 (v0.4) or xo24 (candidate clock)')
 env.PrependENVPath('PATH', rtconfig.EXEC_PATH)
 Export('env', 'RTT_ROOT', 'rtconfig')
 
